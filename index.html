@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NUIMS | Project Tracker</title>
+     <link rel="icon" href="favicon.png">
+    <link rel="stylesheet" href="style.css">
+
+</head>
+
+<header>
+    <div class="logo-box">
+            <img style="width:11%;" src="nuims_logo-removebg-preview.png" alt="">
+        </div>
+</header>
+<body>
+
+    <div id="loader-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.8); z-index: 9999; flex-direction: column; justify-content: center; align-items: center;">
+    <div class="spinner"></div>
+    <p style="color: var(--nnpc-green); font-weight: bold; margin-top: 15px;">Processing Request...</p>
+</div>
+
+    <div class="landing-page">
+                   <!-- STEP 1 :ROLE SELECTION-->
+    <div id="role-selection">
+        <h3>Welcome</h3>
+        <p>Please select your access level</p>
+        <div class="role-buttons">
+            <button class="role-btn" onclick="showLogin('admin')"> Admin</button>
+            <button class="role-btn" onclick="showLogin('employee')">Employee</button>
+        </div>
+    </div>
+
+    <!--STEP 2: ROLE SELECTION-->
+
+    <div id="login-section" style="display: none;">
+        <h3 id="login-title">Access Portal</h3>
+        <p id="login-desc"></p>
+            <div class="controls">
+                <div class="password-wrapper">
+                    <input type="password" id="admin-pass" placeholder="ID">
+                    <img src="projecttracker images/visibility.png" id="eyeicon" onclick="togglepassword()" alt="">
+                    <img src="projecttracker images/vis-off.png" id="eyeicon2" onclick="togglepassword()" style="display: none;" alt="">
+                </div>
+            <button onclick="checkAccess()">&gt&gt</button>
+
+            </div>
+            <div style="display: flex; justify-content: center; align-items: center;">
+                <button style="background: none;  color: #FFD700; justify-self: center;"  class="back-link" onclick="resetToRoles()">← Back to Roles</button>
+            </div>
+    </div>
+</div>
+<script>
+let employees = JSON.parse(localStorage.getItem('n_staff')) || [];
+
+function showLogin(role) {
+    document.getElementById('role-selection').style.display = 'none';
+    document.getElementById('login-section').style.display = 'block';
+    document.getElementById('login-title').innerText = (role === 'admin') ? "Admin Access" : "Employee Access";
+}
+
+function resetToRoles() {
+    document.getElementById('admin-pass').value = '';
+    document.getElementById('login-section').style.display = 'none';
+    document.getElementById('role-selection').style.display = 'block';
+}
+
+function togglepassword() {
+    const passinput = document.getElementById('admin-pass');
+    const eye1 = document.getElementById('eyeicon');
+    const eye2 = document.getElementById('eyeicon2');
+    if (passinput.type === "password") {
+        passinput.type = "text";
+        eye1.style.display = "none";
+        eye2.style.display = "block";
+    } else {
+        passinput.type = "password";
+        eye1.style.display = "block";
+        eye2.style.display = "none";
+    }
+}
+
+function checkAccess() {
+    document.getElementById('loader-overlay').style.display = 'flex';
+    const pass = document.getElementById('admin-pass').value;
+
+    setTimeout(() => {
+        const ADMIN_ID = "15678";
+        const staffMember = employees.find(e => e.idNum === pass);
+
+        if (pass === ADMIN_ID) {
+            localStorage.setItem('currentAppRole', 'admin');
+            localStorage.setItem('loggedInUserId', ADMIN_ID);
+            window.location.replace("nuims.html"); 
+        } else if (staffMember) {
+            localStorage.setItem('loggedInUserId', pass);
+            
+            // SECURITY INTERCEPT: Check if the staff member's role text includes 'pm' or 'manager'
+            const titleString = staffMember.role.toLowerCase();
+            if (titleString.includes('manager') || titleString.includes('pm')) {
+                localStorage.setItem('currentAppRole', 'pm'); // Authenticates as dedicated PM
+            } else {
+                localStorage.setItem('currentAppRole', 'staff'); // Standard read-only worker
+            }
+            
+            window.location.replace("nuims.html");
+        } else {
+            document.getElementById('loader-overlay').style.display = 'none';
+            alert("Invalid ID. Access Denied.");
+        }
+    }, 800);
+}
+document.addEventListener("keydown", function(e) {
+    if (e.key === "Enter") { checkAccess(); }
+});
+</script>
+</body >
+</html>

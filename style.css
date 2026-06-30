@@ -1,0 +1,316 @@
+:root {
+            --nnpc-green: #008751; --nnpc-yellow: #ffcc00; 
+            --dark: #2d3436;
+            --light: #f4f7f6;
+            --white: #ffffff;
+            --danger: #d63031;
+            --success: #27ae60;
+            --info: #0984e3;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light);
+            margin: 0;
+            background-image: url(bckg\ 4.jpg);
+             background-size: cover; background-repeat: no-repeat; font-family: 'PP Neue Montreal', sans-serif; font-size: 20px; background-attachment: fixed;
+            color: var(--dark);
+            transition: all 0.3s ease;
+        }
+
+header { color: white; padding: 0px 40px; margin: 0; border-bottom: 5px solid var(--nnpc-yellow); background-color: white;}
+
+body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    /* Increase the 0.6 to make it darker */
+    background: rgba(0, 0, 0, 0.6); 
+    z-index: -1; /* Keeps the darkness behind your login box */
+}
+
+
+#role-selection{
+     background-color: var(--nnpc-green); padding: 10px 20px; margin: 0 auto; justify-content: center; color: white; margin: 40px auto; padding: 3rem 0rem; width: fit-content; min-width: 400px; border-radius: 30px;  justify-content: center;
+}
+
+#role-selection h3, p{ text-align: center;  margin: 3px;}
+
+
+.role-buttons {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    align-items: center;
+    margin-top: 20px;
+}
+
+.role-btn {
+    background: white;
+    color: #006837;
+    border: none;
+    padding: 15px 30px;
+    border-radius: 10px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.role-btn:hover {
+    transform: translateY(-3px);
+    background: #FFD700;
+}
+
+.back-link {
+    background: none;
+    border: none;
+    color: white;
+    text-decoration: underline;
+    font-size: 0.8rem;
+    margin-top: 20px;
+    cursor: pointer;
+    opacity: 0.8;
+}
+
+.landing-page{
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0 auto;
+}
+
+#login-section{ background-color: var(--nnpc-green);
+ padding: 10px 20px;
+margin: 0 auto;
+justify-content: center; 
+color: white;
+margin: 40px auto;
+padding: 3rem 0rem;
+width: fit-content; min-width: 400px; border-radius: 30px;  justify-content: center;}
+
+#login-section h3{ text-align: center; }
+#login-section input{ border: none; border-right: black solid 1px; padding: 10px 8px; }
+#login-section button{border: none; padding: 10px 8px; background-color: #FFD700; font-size: 13px; color: black;}
+
+.controls{
+    display: flex;
+    justify-content: center; /* Centers the pair horizontally */
+    align-items: center;     /* Aligns them vertically */              /* Space between input and button */
+    margin-top: 15px;
+}
+
+.password-wrapper{
+  position: relative;
+  display: inline-block;
+}
+
+
+#admin-pass{
+    width: 220px;
+    padding: 10px;
+    padding-right: 60px; /* SPACE FOR THE ICON INSIDE */
+    border: none;
+    border-radius: 5px 0 0 5px; /* Rounded left corners only */
+    box-sizing: border-box; /* Force padding to stay inside the width */
+    outline: none;
+}
+
+#eyeicon, #eyeicon2 {
+    position: absolute;
+    right: 10px; /* 10px from the right edge of the input */
+    top: 50%;
+    transform: translateY(-50%); /* Centers it vertically */
+    width: 20px;
+    height: auto;
+    cursor: pointer;
+    z-index: 10; /* Ensures it sits on top of the input */
+    filter: invert(0); /* Adjust if your icon is hard to see */
+}
+        /* Access Banner */
+        .access-banner {
+            background: var(--dark);
+            color: white;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            border-bottom: 3px solid var(--nnpc-gold);
+        }
+
+        .access-banner select {
+            background: #444;
+            color: white;
+            border: 1px solid #555;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            outline: none;
+        }
+
+        /* Navigation */
+        nav {
+            background: var(--nnpc-green);
+            padding: 10px 20px;
+            display: flex;
+            gap: 5px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        nav button {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            cursor: pointer;
+            border-radius: 6px;
+            font-weight: 500;
+            transition: 0.2s;
+        }
+
+        nav button:hover { background: rgba(255,255,255,0.2); }
+
+        nav button.active {
+            background: var(--nnpc-yellow);
+            color: var(--nnpc-green);
+            font-weight: bold;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 25px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: var(--white);
+            padding: 30px;
+            border-radius: 12px;  
+             margin: 0 20px 20px 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    
+        }
+
+        .overview-card{
+            margin-bottom:30px ;
+            background: var(--white);
+            padding: 30px;
+            border-radius: 12px;  
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        h2 { border-bottom: 2px solid var(--nnpc-green); padding-bottom: 12px; margin-top: 0; font-size: 22px; color: var(--nnpc-green); }
+
+        /* Form Layouts */
+        .grid-form { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+        .full-width { grid-column: span 2; }
+        .form-group { margin-bottom: 5px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 13px; color: #555; }
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+
+        /* Buttons */
+        .btn { padding: 12px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 14px; transition: 0.3s; }
+        .btn-main { background: var(--nnpc-green); color: white; width: 100%; margin-top: 15px; }
+        .btn-main:hover { background: #006b40; }
+        .btn-edit { background: var(--info); color: white; margin-right: 5px; }
+        .btn-delete { background: var(--danger); color: white; }
+
+        /* Tables */
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { text-align: left; padding: 15px; border-bottom: 1px solid #f1f1f1; font-size: 14px; }
+        th { background: #fafafa; color: #666; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* Stats Cards */
+        .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: var(--white); padding: 25px; border-radius: 12px; text-align: center; border-left: 6px solid var(--nnpc-green); box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .stat-card h4 { margin: 0; color: #999; font-size: 12px; text-transform: uppercase; }
+        .stat-card p { margin: 12px 0 0; font-size: 28px; font-weight: bold; color: var(--nnpc-green); }
+
+        /* Progress Visuals */
+        .prog-container { background: #eee; border-radius: 20px; height: 10px; width: 100%; margin: 8px 0; overflow: hidden; }
+        .prog-bar { background: var(--success); height: 100%; transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        .badge { padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: bold; text-transform: uppercase; }
+        .badge-done { background: #e8f5e9; color: #2e7d32; }
+        .badge-pending { background: #fffde7; color: #f57f17; }
+        .badge-progress { background: #fffde7; color: #f57f17; }
+
+        /* Admin/Staff Visibility */
+        .hidden { display: none !important; }
+        body.staff-mode .admin-only { display: none !important; }
+
+        /* Layout helpers */
+        .dashboard-split { display: grid; grid-template-columns: 3fr 2fr; gap: 25px;align-items: start; }
+        @media (max-width: 900px) { .dashboard-split { grid-template-columns: 1fr; } }
+
+    
+/* --- EDIT MODAL POP-UP SYSTEM --- */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.6); /* Darkens the background workspace */
+    backdrop-filter: blur(3px);     /* Blurs background elements */
+    display: none;                  /* Hidden by default */
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;                  /* Sits on top of all tables and navigation items */
+}
+
+.modal-content {
+    background: var(--white);
+    padding: 30px;
+    border-radius: 16px;
+    width: 100%;
+    margin:0 auto;
+    max-width: 450px;               /* Keeps the pop-up perfectly proportioned */
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    border-top: 6px solid var(--nnpc-yellow);
+    animation: popupScale 0.25s ease-out;
+}
+
+/* Force form items inside the modal to stack vertically */
+.modal-vertical-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;                      /* Clean vertical spacing */
+}
+
+.modal-vertical-form .form-group {
+    margin-bottom: 0;               /* Reset default grid layout margins */
+}
+
+/* Smooth scale animation on trigger click */
+@keyframes popupScale {
+    from { transform: scale(0.9); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+.spinner {
+    width: 50px;
+    height: 50px;
+    border: 5px solid #f3f3f3;
+    border-top: 5px solid var(--nnpc-green);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+
