@@ -216,15 +216,17 @@ width: fit-content; min-width: 400px; border-radius: 30px;  justify-content: cen
             border-radius: 6px;
             box-sizing: border-box;
             font-size: 14px;
+           
         }
 
         /* Buttons */
+        .btn-confirm:hover{background: rgba(255,255,255,0.2); }
         .btn { padding: 12px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 14px; transition: 0.3s; }
         .btn-main { background: var(--nnpc-green); color: white; width: 100%; margin-top: 15px; }
         .btn-main:hover { background: #006b40; }
         .btn-edit { background: var(--info); color: white; margin-right: 5px; }
         .btn-delete { background: var(--danger); color: white; }
-
+        
         /* Tables */
         table { width: 100%; border-collapse: collapse; margin-top: 15px; }
         th, td { text-align: left; padding: 15px; border-bottom: 1px solid #f1f1f1; font-size: 14px; }

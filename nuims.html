@@ -9,6 +9,17 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+
+<script type="text/javascript"
+        src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js">
+</script>
+<script type="text/javascript">
+   (function(){
+      emailjs.init({
+        publicKey: "YOUR_PUBLIC_KEY",
+      });
+   })();
+</script>
     
 </head>
 
@@ -48,6 +59,15 @@
         <!-- TAB: DASHBOARD -->
         <div id="tab-dashboard">
             <div class="stat-grid " id="statsRow"></div>   
+
+            <div class="overview-card" id="pendingApprovalsCard" style="display: noe; grid-column: span 2; background: #fffcf5; border-left: 5px solid #f0ad4e; margin-bottom: 15px;">
+            <h2 style="color: #b17a12; display: flex; align-items: center; gap: 8px; margin-top: 0;">
+                Project Review Queue
+            </h2>
+            <div id="pendingReviewList">
+                <!-- Dynamic Review Rows Inject Here Natively -->
+            </div>
+        </div>
             
             <div class="dashboard-split" id ="dashboardSplitLayout" >
                 <div class="overview-card">

@@ -115,9 +115,68 @@ function renderDashboard() {
     const personalHubCard = document.getElementById('personalHubCard');
     const teamDeadlinesCard = document.getElementById('teamDeadlinesCard');
     const splitLayout = document.getElementById('dashboardSplitLayout');
+    const pendingCard = document.getElementById('pendingApprovalsCard');
+    const pendingList = document.getElementById('pendingReviewList');
+    if (pendingCard && pendingList) {
+        let reviewQueue = [];
+
+        if (currentAppRole === 'admin') {
+            // Admins see all pending project submissions globally
+            reviewQueue = projects.filter(p => p.status === 'Pending Review');
+        } else if (currentAppRole === 'pm') {
+            // PMs see projects assigned to them waiting for approval
+            reviewQueue = projects.filter(p => p.status === 'Pending Review' && String(p.managerId) === String(loggedInUserId));
+        } else if (currentAppRole === 'staff') {
+            // Staff see their own submissions that are still pending
+            reviewQueue = projects.filter(p => p.status === 'Pending Review' && String(p.submittedby) === String(loggedInUserId));
+        }
+
+        if (reviewQueue.length > 0) {
+            pendingCard.style.display = 'block'; // Show card dynamically if there are tasks
+            
+            pendingList.innerHTML = reviewQueue.map(p => {
+
+                const originator = employees.find(e => String(e.idNum) === String(p.submittedby));
+                const assignedPM = employees.find(e => String(e.idNum) === String(p.managerId))?.name || "Unassigned";
+                const submitterName =  originator ? originator.name : "Unknown Staff";
+                // Render action layout parameters contextually
+                let controls = `<small style="color: #443f37; font-weight: 600; font-style: italic;">Awaiting Manager Action</small>`;
+                
+                if (currentAppRole === 'admin' || String(p.managerId) === String(loggedInUserId)) {
+                    controls = `
+                        <div style="display: flex; gap: 8px;">
+                            <button class="btn" style="background: var(--nnpc-green); color: white; cursor:pointer;" onclick="Approve(${p.id})">Approve & Publish</button>
+                            <button class="btn btn-delete"  onclick="removeEntity('p', ${p.id})">Deny</button>
+                        </div>
+                    `;
+                } else if (currentAppRole === 'staff') {
+                    controls = `<small style="color: #666; font-style: italic;">Submitted by you — Pending verification</small>`;
+                }
+
+                return `
+                    <div style="display: flex; justify-content: space-between; align-items: center; background: white; padding: 15px; border-radius: 8px; border: 1px solid #ebdcb9; margin-bottom: 10px; flex-wrap: wrap; gap: 15px;">
+                        <div>
+                            <h4 style="margin: 0 0 5px 0; color: var(--dark); font-size: 15px;">${p.name.toUpperCase()}</h4>
+                            <small style="color: #666;">
+                                <strong>Budget:</strong> $${Number(p.budget).toLocaleString()} | 
+                                <strong>Proposed PM:</strong> ${assignedPM} | 
+                                <strong>Originator ID:</strong> ${submitterName}
+                            </small>
+                        </div>
+                        <div>
+                            ${controls}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        } else {
+            pendingCard.style.display = 'none'; // Keep clean screen space if queue is empty
+        }
+    }
 
     // 1. CONTEXT-AWARE DISPLAYS
     if (currentAppRole === 'admin') {
+        filteredProjects = projects.filter(p => p.status !== 'Pending Review')
         if (statsRow) statsRow.style.display = 'grid';
         if (managementView) managementView.style.display = 'grid';
         if (personalHubCard) personalHubCard.style.display = 'none'; 
@@ -152,6 +211,9 @@ function renderDashboard() {
     const filteredTasks = tasks.filter(t => allowedProjIds.includes(String(t.projId)));
     const openTasks = filteredTasks.filter(t => t.status !== 'Done').length;
     const totalBudget = filteredProjects.reduce((sum, p) => sum + Number(p.budget), 0);
+
+
+
 
     // 2. COUNTERS INJECTION
     if (statsRow && currentAppRole !== 'staff') {
@@ -327,12 +389,15 @@ function renderProjectList() {
         const completedTasks = projectTasks.filter(t => t.status === 'Done').length;
         
         // --- LIVE LIFE-CYCLE STATE MACHINE ENGINE ---
-        let computedStatus = 'Planned';
-        
-        if (projectTasks.length > 0 && completedTasks === projectTasks.length) {
+        let computedStatus = p.status;
+        if (p.status !== "Pending Review" ){
+            if (projectTasks.length > 0 && completedTasks === projectTasks.length) {
             // 3. If there are tasks and 100% of them are finished -> Completed
-            computedStatus = 'Completed';
+            if (p.status !== 'Completed')
+            computedStatus = 'Ready for Completion';
         } else if (todayStr >= p.start) {
+            // Fallback safety: If tasks are reopened, drop status back down to In Progress
+            if(p.status === 'Completed' || p.status === 'Ready for Completion')
             // 2. If current date has crossed or met the start date -> In Progress
             computedStatus = 'In Progress';
         } else {
@@ -345,25 +410,46 @@ function renderProjectList() {
             p.status = computedStatus;
             localStorage.setItem('n_projects', JSON.stringify(projects));
         }
+    }
+
+    //acton buttons to approve or deny project before reflection
+
+    let controlActionCell = `<button class="btn btn-delete" onclick="removeEntity('p', ${p.id})">Remove</button>`;
+    if (p.status === 'Pending Review'){
+        if(currentAppRole === 'admin' || loggedInUserId === p.managerId){
+
+        controlActionCell = `
+        <button class="btn" style="background: var(--nnpc-green); color: white;"  onclick="Approve(${p.id})">Approve</button>
+        <button class="btn btn-delete" onclick="removeEntity('p', ${p.id})">Deny</button>
+        `;
+    }
+    else{
+        controlActionCell = `<small style="color: #f0ad4e; font-style: italic;">Awaiting Review</small>`;
+    }
+}
+       
 
         // Assign dynamic badge color styling classes based on computed states
         let badgeClass = 'badge-pending';
-        if (computedStatus === 'In Progress') badgeClass = 'badge-progress'; // Ensure you have a style rule for this in CSS
-        if (computedStatus === 'Completed') badgeClass = 'badge-done';
+        if (p.status === 'In Progress') badgeClass = 'badge-progress'; // Ensure you have a style rule for this in CSS
+        if (p.status === 'Completed') badgeClass = 'badge-done';
+        if (p.status === 'Ready for Completion') badgeClass = 'badge-pending';
+
         return `
-            <tr>
+            <tr style="${p.status === 'Pending Review' ? 'background: #fffcf5;' : ''}">
                 <td>
                     <span style="color:#008751; cursor:pointer; font-weight:bold; text-decoration:underline;" 
                           onclick="showProjectProfileView(${p.id})">
                         ${p.name}
                     </span>
+                  
                     <br><small style="color:#666;"> Project Manager: ${managerName}</small>
                 </td>
                 <td>$${Number(p.budget).toLocaleString()}</td>
-                <td><span class="badge ${p.status === 'Completed' ? 'badge-done':'badge-pending'}">${p.status}</span></td>
+                <td><span class="badge ${p.status === 'Pending Review' ? 'badge-pending':'badge-pending'}">${p.status}</span></td>
                 <td><small>${p.start} to ${p.end}</small></td>
-                <td class="${currentAppRole !== 'admin' ? 'hidden' : ''}">
-                    <button class="btn btn-delete" onclick="removeEntity('p', ${p.id})">Remove</button>
+                <td class="${currentAppRole === 'staff' ? 'hidden' : ''}">
+                ${controlActionCell}
                 </td>
             </tr>
         `;
@@ -504,6 +590,7 @@ function showProjectProfileView(projId) {
             No baseline modifications logged. This asset is operating within its initial baseline constraints.
         </div>
     `}
+
 </div>
 
                         <!-- 📝 INTERACTIVE FORM INTERFACE: Renders ONLY for Admin and owning PM -->
@@ -542,19 +629,35 @@ function showProjectProfileView(projId) {
                 </div>
 
             </div>
+            
+    <div class = "admin-only">
+             <h3 style="color: var(--dark); font-size: 16px; margin: 0 0 15px 0; border-bottom: 2px solid #f4f4f4; padding-bottom: 8px;">Asset Lifecycle Status Control</h3>
+        <div style="background: #fafafa; padding: 20px 30px; border-radius: 8px; border: 1px solid #eee; display: flex; flex-direction: column; gap: 20px;">
+            <div>
+            <span style = "font-size: 17px;">Current Status:</span>
+                <span class="badge ${proj.status === 'Completed' ? 'badge-done' : 'badge-pending'}" style="font-size: 12px; padding: 4px 10px;">
+                    ${proj.status}
+                </span>
+            </div>
+        
+            <div style= "display: flex;  flex-direction: row;  justify-content: space-between; gap:20px;" >
+                <button class="btn btn-confirm" onclick="finalizeProject(${proj.id})" style="background: #008751; color: white; border: none; font-weight: bold; padding: 12px; width: 100%; border-radius: 6px; cursor: pointer; text-transform: uppercase; font-size:12px;">
+                Complete Project
+                </button>
+            
+
+                <button class="btn btn-confirm" onclick="printProjectProfile('${proj.status}')" style="background: #333; color: white; border: none; font-weight: bold; padding: 12px; width: 100%; border-radius: 6px; cursor: pointer; text-transform: uppercase; font-size:12px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;" >
+                        Print Project Record
+                </button>
+               
+            </div>    
+    </div>
+</div>  
        </div>
     `;
 
     // Process Form Submissions natively
-    const refManagerSelect = document.getElementById('new-manager');
-    if (refManagerSelect) {
-        employees.forEach(e => {
-            // Checks if the user is a PM or Admin before adding them to the potential manager pool
-            if (e.role.toLowerCase().includes('manager') || e.role.toLowerCase().includes('admin') || e.div === 'Application' || e.div === 'Infrastructure') {
-                refManagerSelect.innerHTML += `<option value="${e.idNum}" ${String(e.idNum) === String(proj.managerId) ? 'selected' : ''}>${e.name} (${e.role})</option>`;
-            }
-        });
-    }
+    
  if (currentAppRole === 'admin' || loggedInUserId === proj.managerId) {
     document.getElementById('detailsReforecastForm')?.addEventListener('submit', function(e) {
         e.preventDefault();
@@ -763,6 +866,9 @@ function renderPersonnelList() {
 }
 
 
+//EMAIL GENERATOR FOR EMPLOYEES WHEN ASSIGNED TASKS 
+
+
 // EMPLOYEE EDIT SYSTEM (ADMIN ONLY)
 function startEmployeeEdit(id) {
     const emp = employees.find(x => String(x.id) === String(id));
@@ -898,6 +1004,56 @@ function removeEntity(type, id) {
     refreshAllViews(true); 
 }
 
+function Approve(projId){
+    const idx = projects.findIndex(p => p.id == projId);
+    if (idx === -1)return;
+
+    if (!confirm(`Are you sure you want to approve and initialize "${projects[idx].name}" into the active registry?`)) return;
+
+    showLoader();
+    
+    setTimeout(() => {
+        // Change status to default baseline launch tracking state
+        projects[idx].status = 'Planned';
+        
+        // Save back into local storage system
+        localStorage.setItem('n_projects', JSON.stringify(projects));
+        
+        hideLoader();
+        alert("Project structure approved! It is now fully integrated into the NUIMS inventory system.");
+        refreshAllViews(true);
+    }, 800);
+}
+
+//FUNCTION FOR CONFIRMING COMPLETION OF PROJECT
+function finalizeProject(projId) {
+    const idx = projects.findIndex(p => p.id == projId);
+    if (idx === -1) return;
+
+    if (!confirm("Are you sure you want to sign off on this project?")) return;
+
+    showLoader();
+    
+    setTimeout(() => {
+        projects[idx].status = 'Completed';
+        localStorage.setItem('n_projects', JSON.stringify(projects));
+        hideLoader();
+        
+        alert("Project certified completely finalized!");
+        showProjectProfileView(projId); // Hot reload profile card layer views
+    }, 1000);
+}
+
+//FUNCTION FOR PRINTING PROJECT DEATAILS
+function printProjectProfile(){
+    if(proj.status !== 'Completed'){
+        alert("You cannot print this project dossier, until project completion");
+        return;
+    }
+
+
+}
+
 function startProjectEdit(id) {
     const p = projects.find(x => x.id == id);
     document.getElementById('editId').value = p.id;
@@ -931,17 +1087,24 @@ document.body.addEventListener('submit', function(event) {
 
         const managerSelect = document.getElementById('pManagerId');
         const managerName = managerSelect.options[managerSelect.selectedIndex] ? managerSelect.options[managerSelect.selectedIndex].text : "Unassigned";
+ 
+
+        // Determine initial project lifecycle status based on who is creating it
+        // Staff creations default to 'Pending Review'. Admin/PM creations go live as 'Planned'
+        const initialStatus = (currentAppRole === 'staff') ? 'Pending Review' : 'Planned';
+
 
         // 1. Capture form snapshots securely inside the client-side holding state buffer
         temporaryProjectBuffer = {
             id: Date.now(), // Generate absolute unique identity timestamp
             name: document.getElementById('pName').value,
             budget: document.getElementById('pBudget').value,
-            status: 'Planned',
+            status: initialStatus,
             start: document.getElementById('pStart').value,
             end: document.getElementById('pEnd').value,
             managerId: managerSelect.value,
             managerName: managerName, 
+            submittedby : loggedInUserId,//this checks for who initiated the project
             reforecast: "" // Initialize blank tactical refocus notes
         };
 
@@ -951,7 +1114,7 @@ document.body.addEventListener('submit', function(event) {
                 <strong>Project Title:</strong> <span style="color: var(--dark); font-weight: 600;">${temporaryProjectBuffer.name.toUpperCase()}</span>
             </div>
             <div><strong>Financial Allocation:</strong> <span style="color: var(--nnpc-green); font-weight: bold;">$${Number(temporaryProjectBuffer.budget).toLocaleString()}</span></div>
-            <div><strong>Workflow Lifecycle Status:</strong> <span class="badge badge-pending" style="font-size: 11px; padding: 3px 8px;">${temporaryProjectBuffer.status}</span></div>
+            <div><strong>Workflow Status:</strong> <span class="badge badge-pending" style="font-size: 11px; padding: 3px 8px;">${temporaryProjectBuffer.status}</span></div>
             <div><strong>Assigned Oversight (PM):</strong> <span style="color: #333; font-weight: 500;">${temporaryProjectBuffer.managerName}</span></div>
             <div><strong>Execution Timeline Window:</strong> <span style="color: #555; font-size: 13px;">${temporaryProjectBuffer.start} <span style="color:#aaa;">to</span> ${temporaryProjectBuffer.end}</span></div>
         `;
@@ -965,6 +1128,18 @@ document.body.addEventListener('submit', function(event) {
 function closeProjectReview() {
     document.getElementById('projectConfirmModal').style.display = 'none';
     temporaryProjectBuffer = null; // Flush cache immediately to preserve data sanitation
+}
+
+// --- Automated Email Notification Engine ---
+function sendSystemEmail(templateId, templateParams) {
+    // Replace 'YOUR_SERVICE_ID' with your EmailJS service ID
+    emailjs.send("J4Qf9DHlVra8gAUSz", templateId, templateParams)
+        .then(() => {
+            console.log(" System Notification Email dispatched cleanly.");
+        })
+        .catch((error) => {
+            console.error("Email notification failure:", error);
+        });
 }
 
 // Global action link listener writing the structural object payload to local registry
@@ -985,12 +1160,23 @@ document.getElementById('commitProjectBtn')?.addEventListener('click', function(
             start: temporaryProjectBuffer.start,
             end: temporaryProjectBuffer.end,
             managerId: temporaryProjectBuffer.managerId,
+            submittedby:temporaryProjectBuffer.submittedby,
             reforecast: temporaryProjectBuffer.reforecast
         };
-
         // 4. Commit new object directly into your runtime storage array
         projects.push(finalProjectRecord);
         localStorage.setItem('n_projects', JSON.stringify(projects));
+
+if (targetedPM && targetedPM.email) {
+            sendSystemEmail("template_l12kuc7", {
+                to_email: targetedPM.email,
+                to_name: targetedPM.name,
+                project_title: finalProjectRecord.name.toUpperCase(),
+                originator_name: submitterStaff ? submitterStaff.name : "Staff Resource",
+                budget: Number(finalProjectRecord.budget).toLocaleString(),
+                timeline: `${finalProjectRecord.start} to ${finalProjectRecord.end}`
+            });
+        }
 
         // 5. Completely flush creation form layout boxes back to default empty spaces
         const projForm = document.getElementById('projForm');
@@ -999,6 +1185,13 @@ document.getElementById('commitProjectBtn')?.addEventListener('click', function(
         temporaryProjectBuffer = null; // Clear staging cache reference pointers
         
         hideLoader();
+ 
+        if (finalProjectRecord.status === 'Pending Review') {
+            alert("Project request submitted! It will appear in the system once approved by an Admin or PM.");
+        } else {
+            alert("Project initialized successfully!");
+        }
+
         refreshAllViews(true); // Redraw tables cleanly across the active workspace view tab
     }, 1000); // 1-second delay for professional workspace transaction simulation
 });
