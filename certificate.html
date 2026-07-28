@@ -6,12 +6,13 @@
     <style>
     :root { --nnpc-green: #008751; --nnpc-yellow: #FFCC00; --dark: #222; }
         body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; margin: 0; padding: 40px; color: var(--dark); }
-        .certificate-border { max-width: 800px; margin: 0 auto; padding: 30px; border: 20px solid #fff; outline: 3px double var(--nnpc-green); position: relative; }
-        .certificate-border::before { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; border: 2px dashed var(--nnpc-yellow); pointer-events: none; }
+        .certificate-border { max-width: 600px; margin: 0 auto; padding: 30px; border: 20px solid #fff; outline: 3px double var(--nnpc-green); position: relative; }
+        img{max-width: 180px; left: 0; top: 0; position: absolute;}
+        .certificate-border::before { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
         .header-block { text-align: center; margin-bottom: 35px; }
         .logo-placeholder { font-size: 26px; font-weight: 800; color: var(--nnpc-green); letter-spacing: 2px; margin: 0; text-transform: uppercase; }
         .subtitle-placeholder { font-size: 11px; font-weight: 700; color: #555; letter-spacing: 3px; text-transform: uppercase; margin-top: 4px; }
-        .main-title { font-size: 28px; color: var(--nnpc-green); font-weight: 700; text-transform: uppercase; text-align: center; margin: 25px 0 5px 0; }
+        .main-title { font-size: 20px; color: var(--nnpc-green); font-weight: 700; text-transform: uppercase; text-align: center; margin: 60px 0 5px 0; }
         .cert-meta { text-align: center; font-size: 12px; color: #666; margin-bottom: 30px; font-family: monospace; }
         .intro-text { text-align: center; font-size: 15px; line-height: 1.6; max-width: 650px; margin: 0 auto 30px auto; }
         .data-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 0 auto 40px auto; max-width: 700px; background: #fafafa; padding: 20px; border-radius: 8px; border: 1px solid #eee; }
@@ -30,8 +31,7 @@
 <body>
     <div class="certificate-border">
         <div class="header-block">
-            <p class="logo-placeholder">🇳🇬 NNPC NUIMS</p>
-            <p class="subtitle-placeholder">National Upstream Investment Management Services</p>
+            <img src="nuims_logo-removebg-preview.png" alt="">
         </div>
 
         <h1 class="main-title">Project Completion Certificate</h1>
@@ -40,40 +40,42 @@
         </div>
 
         <p class="intro-text">
-            This official document certifies that the structural asset infrastructure project described below has been comprehensively executed, verified, and officially brought to technical completion under the governance regulations of NNPC NUIMS.
+            This official document certifies that the Infrastructure project described below has been comprehensively executed, verified, and officially brought to technical completion under the governance regulations of NUIMS.
         </p>
 
         <div class="data-grid">
             <div class="grid-item full-width"><strong>Project Title</strong><span id="pTitle"></span></div>
             <div class="grid-item"><strong>Project ID</strong><span id="pId"></span></div>
-            <div class="grid-item"><strong>Division</strong><span>IT Infrastructure Pipeline</span></div>
+            <div class="grid-item"><strong>Division</strong><span>  Business Services</span></div>
             <div class="grid-item"><strong>Project Manager</strong><span id="pManager"></span></div>
-            <div class="grid-item"><strong>Timeline</strong><span id="pTimeline"></span></div>
-            <div class="grid-item"><strong>Duration</strong><span id="pDuration"></span></div>
-            <div class="grid-item"><strong>Team Size</strong><span id="pTeam"></span></div>
+            <div class="grid-item"><strong>Operational Window</strong><span id="pDuration"></span></div>
+            <div class="grid-item"><strong>Team Members</strong><span id="pTeam"></span></div>
             <div class="grid-item"><strong>Tasks Cleared</strong><span id="pTasks"></span></div>
             <div class="grid-item"><strong>Final Status</strong><span style="color: #008751;">&#9745; COMPLETED</span></div>
         </div>
 
         <div class="approval-section">
-            <div class="sig-box"><div class="sig-line"></div><p id="sigManager"></p><small>Project Manager Overseer</small></div>
-            <div class="sig-box"><div class="sig-line"></div><p>Director of Infrastructure Operations</p><small>Department Head Sign-Off (NUIMS)</small></div>
+            <div class="sig-box"><div class="sig-line"></div><small>Project Manager Overseer</small></div>
+            <div class="sig-box"><div class="sig-line"></div><small>Department Head </small></div>
         </div>
     </div>
 
     <div class="action-bar">
-        <button class="btn-action" onclick="window.print();" style="background: #008751; color: white;">🖨️ Print Certificate</button>
-        <button class="btn-action" onclick="window.close();" style="background: #e0e0e0; color: #333;">❌ Close</button>
+        <button class="btn-action" onclick="window.print();" style="background: #008751; color: white;"> Print Certificate</button>
+        <button class="btn-action" onclick="window.close();" style="background: #e0e0e0; color: #333;">Close</button>
     </div>
 
-    <script>
+    <script >
         // 🔄 RECEIVING THE DATA SNAPSHOT FROM THE APP WINDOW
         document.addEventListener("DOMContentLoaded", () => {
-            const data = window.opener ? window.opener.temporaryCertData : null;
-            if (!data) {
-                alert("No project context found.");
-                return;
-            }
+             
+        const rawData = localStorage.getItem('n_temp_cert_data');
+        const data = rawData ? JSON.parse(rawData) : null;             
+           
+        if (!data) {
+            alert("Error: No certificate payload data found. Close this page and try again from the parent dashboard.");
+            return;
+        }
             
             // Map metrics right into the HTML template fields
             document.getElementById('certNo').innerText = data.certNumber;
@@ -81,13 +83,15 @@
             document.getElementById('pTitle').innerText = data.name.toUpperCase();
             document.getElementById('pId').innerText = 'PROJ-' + data.id;
             document.getElementById('pManager').innerText = data.managerName;
-            document.getElementById('sigManager').innerText = data.managerName;
-            document.getElementById('pTimeline').innerText = data.start + ' to ' + data.end;
             document.getElementById('pDuration').innerText = data.durationText;
-            document.getElementById('pTeam').innerText = data.totalTeamCount + ' Personnel Active';
-            document.getElementById('pTasks').innerText = data.completedTasks + ' / ' + data.totalTasks + ' Units (100%)';
+            document.getElementById('pTeam').innerText = data.totalTeamCount;
+            document.getElementById('pTasks').innerText = data.completedTasks + ' / ' + data.totalTasks  ;
+
+            localStorage.removeItem('n_temp_cert_data');
         });
     </script>
+
+
 
 </body>
 </html>

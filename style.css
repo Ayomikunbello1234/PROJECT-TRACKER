@@ -244,8 +244,9 @@ width: fit-content; min-width: 400px; border-radius: 30px;  justify-content: cen
 
         .badge { padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: bold; text-transform: uppercase; }
         .badge-done { background: #e8f5e9; color: #2e7d32; }
-        .badge-pending { background: #fffde7; color: #f57f17; }
-        .badge-progress { background: #fffde7; color: #f57f17; }
+        .badge-pending { background: #e8f5e9;; color: #f57f17; }
+        .badge-progress { background: #e8f5e9;; color: rgb(78, 75, 75); }
+        .badge-planned{ background: #e8f5e9; color: var(--info) ;}
 
         /* Admin/Staff Visibility */
         .hidden { display: none !important; }
