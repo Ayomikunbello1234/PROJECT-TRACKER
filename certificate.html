@@ -35,9 +35,7 @@
         </div>
 
         <h1 class="main-title">Project Completion Certificate</h1>
-        <div class="cert-meta">
-            CERTIFICATE NO: <span id="certNo"></span> &nbsp;|&nbsp; DATE ISSUED: <span id="dateIssued"></span>
-        </div>
+        
 
         <p class="intro-text">
             This official document certifies that the Infrastructure project described below has been comprehensively executed, verified, and officially brought to technical completion under the governance regulations of NUIMS.
@@ -65,33 +63,65 @@
         <button class="btn-action" onclick="window.close();" style="background: #e0e0e0; color: #333;">Close</button>
     </div>
 
-    <script >
-        // 🔄 RECEIVING THE DATA SNAPSHOT FROM THE APP WINDOW
-        document.addEventListener("DOMContentLoaded", () => {
-             
-        const rawData = localStorage.getItem('n_temp_cert_data');
-        const data = rawData ? JSON.parse(rawData) : null;             
-           
-        if (!data) {
-            alert("Error: No certificate payload data found. Close this page and try again from the parent dashboard.");
-            return;
+   <script>
+    document.addEventListener("DOMContentLoaded", () => {
+        let certData = null;
+
+        // 1. Try reading from localStorage
+        const localRaw = localStorage.getItem('n_temp_cert_data');
+        if (localRaw) {
+            try {
+                certData = JSON.parse(localRaw);
+            } catch (e) {
+                console.error("Error parsing local storage data:", e);
+            }
         }
+
+        // 2. Fallback to URL query parameter if localStorage was empty
+        if (!certData) {
+            const urlParams = new URLSearchParams(window.location.search);
+            const paramData = urlParams.get('data');
+            if (paramData) {
+                try {
+                    certData = JSON.parse(decodeURIComponent(paramData));
+                } catch (e) {
+                    console.error("Error parsing URL parameter data:", e);
+                }
+            }
+        }
+
+        // 3. Populate HTML fields matching EXACT HTML element IDs
+        if (certData) {
+            console.log("Certificate payload loaded successfully:", certData);
+
+            // Connects to <span id="pTitle">
+            if (document.getElementById('pTitle')) 
+                document.getElementById('pTitle').innerText = certData.name ? certData.name.toUpperCase() : 'N/A';
             
-            // Map metrics right into the HTML template fields
-            document.getElementById('certNo').innerText = data.certNumber;
-            document.getElementById('dateIssued').innerText = data.dateToday;
-            document.getElementById('pTitle').innerText = data.name.toUpperCase();
-            document.getElementById('pId').innerText = 'PROJ-' + data.id;
-            document.getElementById('pManager').innerText = data.managerName;
-            document.getElementById('pDuration').innerText = data.durationText;
-            document.getElementById('pTeam').innerText = data.totalTeamCount;
-            document.getElementById('pTasks').innerText = data.completedTasks + ' / ' + data.totalTasks  ;
+            // Connects to <span id="pId">
+            if (document.getElementById('pId')) 
+                document.getElementById('pId').innerText = certData.id || 'N/A';
 
-            localStorage.removeItem('n_temp_cert_data');
-        });
-    </script>
-
-
-
+            // Connects to <span id="pManager">
+            if (document.getElementById('pManager')) 
+                document.getElementById('pManager').innerText = certData.managerName || 'Unassigned';
+            
+            // Connects to <span id="pDuration">
+            if (document.getElementById('pDuration')) 
+                document.getElementById('pDuration').innerText = certData.durationText || 'N/A';
+            
+            // Connects to <span id="pTeam">
+            if (document.getElementById('pTeam')) 
+                document.getElementById('pTeam').innerText = certData.totalTeamCount || 'None';
+            
+            // Connects to <span id="pTasks">
+            if (document.getElementById('pTasks')) 
+                document.getElementById('pTasks').innerText = `${certData.completedTasks} / ${certData.totalTasks} Tasks Cleared`;
+                
+        } else {
+            alert("No project data found. Please trigger the print request from the Project Inventory tab.");
+        }
+    });
+</script>
 </body>
 </html>

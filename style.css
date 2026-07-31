@@ -228,7 +228,7 @@ width: fit-content; min-width: 400px; border-radius: 30px;  justify-content: cen
         .btn-delete { background: var(--danger); color: white; }
         
         /* Tables */
-        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px;}
         th, td { text-align: left; padding: 15px; border-bottom: 1px solid #f1f1f1; font-size: 14px; }
         th { background: #fafafa; color: #666; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
 

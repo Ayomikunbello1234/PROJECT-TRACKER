@@ -80,6 +80,7 @@ function listenToEmployees() {
         // Sync to localStorage for index/sign-in page validation
         localStorage.setItem('n_staff', JSON.stringify(employees));
         
+        
         updateUserGreeting();
         refreshAllViews(true);
     }, err => console.error("Error syncing employees:", err));
@@ -91,6 +92,7 @@ function listenToProjects() {
         console.log("Projects synced from Cloud:", projects);
         localStorage.setItem('n_projects', JSON.stringify(projects));
         refreshAllViews(true);
+        evaluateProjectStatuses();
     }, err => console.error("Error syncing projects:", err));
 }
 
@@ -156,6 +158,29 @@ function deleteEmployeeFromFirebase(docId) {
     });
 }
 
+function deleteDocuments(projId, index){
+    if(!confirm("Are you sure you want to delete this document?")) return;
+    
+    const proj = projects.find(p => String(p.id) === String(projId));
+    if (!proj || !proj.sharepointDocs) return;
+
+    showLoader();
+    const updatedDocs = [...proj.sharepointDocs];
+    updatedDocs.splice(index, 1);
+
+    db.collection("projects").doc(projId).update({
+        sharepointDocs: updatedDocs
+    }).then(() => {
+        hideLoader();
+
+        proj.sharepointDocs = updatedDocs;
+        showProjectProfileView(projId);
+    }).catch(err => {
+        hideLoader();
+        alert("Failed to delete link: " + err.message);
+    });
+
+}
 // Commit Project
 function commitProjectToFirebase(projData) {
     showLoader();
@@ -298,6 +323,21 @@ function removeEntity(type, docId) {
     });
 }
 
+
+function evaluateProjectStatuses() {
+    const today = new Date().toISOString().split('T')[0];
+
+    projects.forEach(proj => {
+        if (proj.status === 'Planned' && proj.start && today >= proj.start) {
+            db.collection("projects").doc(proj.id).update({
+                status: 'In Progress'
+            }).then(() => {
+                console.log(`Project "${proj.name}" auto-updated to In Progress.`);
+            }).catch(err => console.error("Error auto-updating project status:", err));
+        }
+    });
+}
+
 // --- 6. MODALS & EDIT HANDLERS ---
 
 // Employee Editing
@@ -368,6 +408,7 @@ function showProjectProfileView(projId) {
     const managerName = employees.find(e => String(e.idNum) === String(proj.managerId))?.name || "Unassigned";
 
     const reforecastHistory = proj.reforecastHistory || [];
+    const sharepointDocs = proj.sharepointDocs || [];
     const wasHistoricalManager = reforecastHistory.some(h => String(h.managerId) === String(loggedInUserId));
 
     if (currentAppRole === 'pm' && String(proj.managerId) !== String(loggedInUserId) && !wasHistoricalManager) {
@@ -377,6 +418,15 @@ function showProjectProfileView(projId) {
         alert("Access Denied: You are not assigned to any tasks within this project.");
         return;
     }
+
+   let badgeClass = 'badge-pending';
+        if (proj.status === 'Completed') {
+            badgeClass = 'badge-done';
+        } else if (proj.status === 'Planned') {
+            badgeClass = 'badge-planned';
+        }  else if (proj.status === 'In Progress'){
+            badgeClass = 'badge-progress'
+        }
 
     const container = document.getElementById('tab-projects');
     if (!container) return;
@@ -397,7 +447,7 @@ function showProjectProfileView(projId) {
                     </div>
                 </div>
                 <div>
-                    <span class="badge ${proj.status === 'Completed' ? 'badge-done' : 'badge-pending'}">${proj.status}</span>
+                    <span class="badge ${badgeClass}">${proj.status}</span>
                 </div>
             </div>
 
@@ -433,30 +483,90 @@ function showProjectProfileView(projId) {
                             </ul>
                         </div>
                     </div>
-                </div>
+                    
+
+                    <div>
+                        <h5>Project Documents</h5>
+                        <form id="sharepointUploadForm" style="display: flex; flex-direction: column; gap: 8px; background: "#fafafa"; border:1px solid #eaeaea;>
+                           <div>
+                                <label> Document </label>
+                                <input type="text" id="spDocTitle" placeholder="Document Title" required style="width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px;">
+                           </div>
+                           <div>
+                                <label> Document File </label>
+                                <input type="url" id="spDocUrl" placeholder="Document Link" required style="flex: 1; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; margin-bottom:10px;">
+                           </div> 
+                           <button type="submit" class="btn" style="background: var(--nnpc-green); color: white; padding: 8px 20px; cursor: pointer; white-space: nowrap; margin:0 auto">
+                                Upload Link
+                            </button>
+                            
+                        </form>
+
+                        <div style="padding: 15px; border-radius: 8px; border: 1px solid #eaeaea; margin: 15px 0px; max-height: 200px; overflow-y: auto;">
+                         ${sharepointDocs.length ? `
+                        <table style="width: 100%; border-collapse: collapse; text-align: left; ">
+                            <thead style="gap:10px;"> 
+                                    <tr style="border-bottom: 1px solid #ddd;">
+                                        <th style="padding: 5px; font-size:14px; font-weight: 500; width:45%; background:none;"> Document Name </th>
+                                        <th style="padding: 5px; font-size:14px; font-weight:500; width:45%; background:none;"> Uploaded By </th>
+                                        <th style="width:10%; background:none;"></th>
+                                    </tr>
+                            </thead>
+
+                            <tbody>
+                                 ${sharepointDocs.map((doc, index) => `
+                                    <tr style="border-bottom: 1px solid #eee;">
+                                        <td style= "padding:14px 8px;">
+                                            
+                                                <a href="${doc.url}" target="_blank"  style= "overflow:hidden; font-weight: bold;  font-size: 13px; overflow: hidden; color:black; text-overflow: ellipsis; white-space: nowrap; max-width: 80%; text-decoration: none;">
+                                                    ${doc.title || doc.url}
+                                                </a>             
+                                            
+                                        </td>
+                                       
+                                        <td style = "padding: 14px 8px; text-align:left;>                                           
+                                          <p style="font-size: 14px; padding:0; ">${doc.uploadedBy || ''} </p>                                           
+                                        </td>
+
+                                        <td>                                             
+                                                <button onclick="deleteDocuments('${proj.id}' , ${index})" style=" background:none; border:none; cursor:pointer;">
+                                                <img src="delete_24dp_EA3323_FILL0_wght400_GRAD0_opsz24.png" alt=""></button>                                           
+                                        </td>
+                                    </tr>
+                                        
+                                        
+                                        
+                                    
+                                    `).join('')}
+                            </tbody>
+                        </table>
+                            ` : `<p style="color: #888; font-style: italic; font-size: 13px; margin: 0;">No SharePoint document links uploaded yet.</p>`}
+                        </div>
+                    </div>
+                </div>             
 
                 <!-- RIGHT PANEL: REFORECAST HUB -->
                 <div style="display: flex; flex-direction: column; gap: 25px;">
                     <div>
-                        <h3>Project Deliverables</h3>
+                        <h4>Project Deliverables</h4>
                         <div style="background: #fafafa; padding: 15px; border-radius: 8px; max-height: 160px; overflow-y: auto; margin-bottom: 20px;">
                             <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px;">
                                 ${projTasks.length ? projTasks.map(t => `
-                                    <li style="background: white; border: 1px solid #eaeaea; padding: 10px; border-radius: 6px; display: flex; justify-content: space-between;">
-                                        <span style="font-size:15px">${t.name}</span>
+                                    <li style="background: white; border: 1px solid #eaeaea; padding: 10px; border-radius: 6px; display: flex; justify-content: space-between; text-transform: capitalize; ">
+                                        <span style =" text-transform : capitalize; " >${t.name} </span> 
                                         <span class="badge ${t.status === 'Done' ? 'badge-done' : 'badge-pending'}">${t.status}</span>
                                     </li>
                                 `).join('') : `<li style="color: #888; font-style: italic; font-size:15px;">No tasks logged.</li>`}
                             </ul>
                         </div>
 
-                        <h3>Project Reforecast Log</h3>
+                        <h4>Project Reforecast Log</h4>
                         <div style="background: #fafafa; border: 1px solid #e0e0e0; border-radius: 8px; padding: 20px; max-height: 250px; overflow-y: auto; margin-bottom: 20px;">
                             ${reforecastHistory.length ? reforecastHistory.map(h => `
-                                <div style="background: white; padding: 12px; border-radius: 6px; border-left: 3px solid var(--nnpc-green); margin-bottom: 10px;">
-                                    <strong>${h.title}</strong>
-                                    <p style="margin: 4px 0; font-style: italic; font-size: 13px;">"${h.reason}"</p>
-                                    <small style="color: #999;">Logged at ${h.timestamp}</small>
+                                <div style="background: white; padding: 12px; border-radius: 6px; border-left: 3px solid var(--nnpc-green); margin-bottom: 10px; display:flex; flex-direction:column;">
+                                    <h5 style ="margin-bottom:10px;">${h.title}</h5>
+                                    <p style=" font-size: 14px; align-self: flex-start; text-transform: uppercase;">${h.reason}</p>
+                                    <small style="color: #999; font-size:17px; ">Logged at ${h.timestamp}</small>
                                 </div>
                             `).join('') : `<div style="color: #999; font-style: italic; text-align: center; font-size:15px;">No reforecast entries logged yet.</div>`}
                         </div>
@@ -495,13 +605,44 @@ function showProjectProfileView(projId) {
                 <div style="margin-top: 30px; background: #fafafa; padding: 20px; border-radius: 8px; border: 1px solid #eaeaea;">
                     <h3 style="margin-top: 0;">Lifecycle Controls</h3>
                     <div style="display: flex; gap: 15px; flex-wrap: wrap;">
-                        <button class="btn" onclick="finalizeProjectInFirebase('${proj.id}')" style="background: var(--nnpc-green); color: white; flex: 1; min-width: 180px; padding: 12px; cursor:pointer;">Complete Project</button>
+                        ${proj.status === 'Completed' ? `
+    <button class="btn" disabled style="background: #888888; color: #fff; flex: 1; min-width: 180px; padding: 12px; cursor: not-allowed; opacity: 0.8;">
+     Project Completed
+    </button>
+` : `
+    <button class="btn" onclick="finalizeProjectInFirebase('${proj.id}')" style="background: var(--nnpc-green); color: white; flex: 1; min-width: 180px; padding: 12px; cursor:pointer;">
+        Complete Project
+    </button>
+`}
                         <button class="btn" onclick="printProjectProfile('${proj.id}', '${proj.status}')" style="background: #333; color: white; flex: 1; min-width: 180px; padding: 12px; cursor:pointer;">Print Project Record</button>
                     </div>
                 </div>
             ` : ''}
         </div>
     `;
+
+    document.getElementById('sharepointUploadForm')?.addEventListener('submit', function(e) {
+        e.preventDefault();
+        showLoader();
+
+        const title = document.getElementById('spDocTitle').value.trim();
+        const url = document.getElementById('spDocUrl').value.trim();
+        const uploader = activeStaffMember ? activeStaffMember.name : "Staff";
+
+        const newDoc = { title, url, uploadedBy: uploader };
+        const updatedDocs = proj.sharepointDocs || [];
+        updatedDocs.push(newDoc);
+
+        db.collection("projects").doc(projId).update({
+            sharepointDocs: updatedDocs
+        }).then(() => {
+            hideLoader();
+            showProjectProfileView(projId);
+        }).catch(err => {
+            hideLoader();
+            alert("Error adding link: " + err.message);
+        });
+    });
 
     document.getElementById('detailsReforecastForm')?.addEventListener('submit', function (e) {
         e.preventDefault();
@@ -600,12 +741,15 @@ function restoreProjectInventoryLayout() {
 // Print Dossier Guard (requires 'Completed' status)
 function printProjectProfile(projId, projectStatus) {
     if (projectStatus !== 'Completed') {
-        alert(" You cannot print this project dossier until project completion.");
+        alert("You cannot print this project dossier until project completion.");
         return;
     }
     
     const proj = projects.find(p => String(p.id) === String(projId));
-    if (!proj) return;
+    if (!proj) {
+        alert("Project record not found.");
+        return;
+    }
 
     showLoader();
     const projectTasks = tasks.filter(t => String(t.projId) === String(proj.id));
@@ -613,8 +757,8 @@ function printProjectProfile(projId, projectStatus) {
     const distinctWorkers = [...new Set(projectTasks.map(t => String(t.empId)))].filter(id => id && id !== "undefined");
     
     const formatted = { year: 'numeric', month: 'long', day: 'numeric' };
-    const formattedStart = new Date(proj.start + 'T00:00:00').toLocaleDateString('en-NG', formatted);
-    const formattedEnd = new Date(proj.end + 'T00:00:00').toLocaleDateString('en-NG', formatted);
+    const formattedStart = proj.start ? new Date(proj.start + 'T00:00:00').toLocaleDateString('en-NG', formatted) : 'N/A';
+    const formattedEnd = proj.end ? new Date(proj.end + 'T00:00:00').toLocaleDateString('en-NG', formatted) : 'N/A';
 
     const teamMemberNames = distinctWorkers.map(id => {
         const workerRecord = employees.find(e => String(e.id) === String(id) || String(e.idNum) === String(id));
@@ -637,12 +781,19 @@ function printProjectProfile(projId, projectStatus) {
         completedTasks: completedTasksCount
     };
 
-    localStorage.setItem('n_temp_cert_data', JSON.stringify(certPayload));
+    // Save payload to LocalStorage synchronously
+    const payloadString = JSON.stringify(certPayload);
+    localStorage.setItem('n_temp_cert_data', payloadString);
 
-    setTimeout(() => {
-        hideLoader();
-        window.open("certificate.html", "_blank", "width=900,height=1000,scrollbars=yes");
-    }, 500);
+    hideLoader();
+
+    // Direct window.open with URL payload fallback (prevents pop-up blocking)
+    const encodedData = encodeURIComponent(payloadString);
+    const certWindow = window.open(`certificate.html?data=${encodedData}`, "_blank", "width=900,height=1000,scrollbars=yes");
+
+    if (!certWindow) {
+        alert("Pop-up blocked! Please allow pop-ups for this site to view the project certificate.");
+    }
 }
 
 // --- 8. INITIALIZATION & FORM BINDINGS ---
@@ -848,7 +999,13 @@ function renderDashboard() {
     if (teamDeadlinesCard) {
         const showDeadlines = (currentAppRole === 'admin' || currentAppRole === 'pm');
         teamDeadlinesCard.style.setProperty('display', showDeadlines ? 'block' : 'none', 'important');
+
+        const gridParent = teamDeadlinesCard.parentElement;
+        if (gridParent) {
+            gridParent.style.gridTemplateColumns = showDeadlines ? "2fr 1fr" : "1fr";
+        }
     }
+
 
     // 3. Dynamic Review Queue Card displaying Creator Name
     if (pendingCard && pendingList) {
@@ -989,13 +1146,12 @@ function renderDashboard() {
 
     // 8. Team Deadlines Monitor Engine (Admin & PM only)
     if (currentAppRole === 'admin' || currentAppRole === 'pm') {
+        if (teamDeadlinesCard) teamDeadlinesCard.style.display = 'block';
+
         const teamDeadlinesList = document.getElementById('teamDeadlinesList');
         if (teamDeadlinesList) {
             const activeTeamTasks = tasks.filter(t => t.status !== 'Done');
-            let managementProjects = (currentAppRole === 'admin') 
-                ? projects.filter(p => p.status !== 'Pending Review')
-                : projects.filter(p => String(p.managerId) === String(loggedInUserId));
-            
+            let managementProjects = (currentAppRole === 'admin') ? projects : projects.filter(p => String(p.managerId) === String(loggedInUserId));
             let finalHTML = "";
 
             managementProjects.forEach(p => {
@@ -1007,7 +1163,7 @@ function renderDashboard() {
                             <h4 style="margin: 0 0 8px 0; color: var(--nnpc-green); font-size: 14px;">Project: ${p.name}</h4>
                             <ul style="list-style: none; padding: 0; margin: 0;">
                                 ${projectTasks.map(t => {
-                                    const worker = employees.find(e => String(e.id) === String(t.empId) || String(e.idNum) === String(t.empId))?.name || "Unassigned";
+                                    const worker = employees.find(e => String(e.id) === String(t.empId))?.name || "Unassigned";
                                     return `
                                         <li style="padding: 5px 0; font-size: 12px; border-bottom: 1px dashed #eee; display: flex; justify-content: space-between; align-items: center;">
                                             <span><strong>${t.name}</strong> (<small style="color: #666;">${worker}</small>)</span>
@@ -1020,9 +1176,10 @@ function renderDashboard() {
             });
             teamDeadlinesList.innerHTML = finalHTML || '<li style="color: #777; font-style: italic; font-size: 13px;">No outstanding project deadlines.</li>';
         }
+    } else {
+        if (teamDeadlinesCard) teamDeadlinesCard.style.display = 'none';
     }
 }
-
 function renderProjectList() {
     const body = document.getElementById('projectTableBody');
     if (!body) return;
@@ -1052,6 +1209,18 @@ function renderProjectList() {
 
     body.innerHTML = viewableProjects.length ? viewableProjects.map(p => {
         const managerName = employees.find(e => String(e.idNum) === String(p.managerId))?.name || "Unassigned";
+
+
+        let badgeClass = 'badge-pending';
+        if (p.status === 'Completed') {
+            badgeClass = 'badge-done';
+        } else if (p.status === 'Planned') {
+            badgeClass = 'badge-planned';
+        }  else if (p.status === 'In Progress'){
+            badgeClass = 'badge-progress'
+        }
+
+
         
         let controlActionCell = `<button class="btn btn-delete" onclick="removeEntity('p', '${p.id}')">Remove</button>`;
         if (p.status === 'Pending Review') {
@@ -1074,7 +1243,7 @@ function renderProjectList() {
                     <br><small style="color:#666;">PM: ${managerName}</small>
                 </td>
                 <td>$${Number(p.budget).toLocaleString()}</td>
-                <td><span class="badge badge-pending">${p.status}</span></td>
+                <td><span class="badge ${badgeClass}">${p.status}</span></td>
                 <td><small>${p.start} to ${p.end}</small></td>
                 <td class="${currentAppRole === 'staff' ? 'hidden' : ''}">${controlActionCell}</td>
             </tr>
@@ -1129,7 +1298,7 @@ function renderTaskList() {
 
         // Section Header Row for Project
         html += `
-            <tr style="background: #eef7f2; border-top: 2px solid var(--nnpc-green); border-bottom: 2px solid var(--nnpc-green);">
+            <tr style="border-top: 2px solid var(--nnpc-green); border-bottom: 2px solid var(--nnpc-green);">
                 <td colspan="5" style="color: var(--nnpc-green); font-weight: bold; font-size: 14px; padding: 12px 15px;">
                      PROJECT: ${projName}
                 </td>
